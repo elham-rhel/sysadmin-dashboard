@@ -1,0 +1,42 @@
+version: '3.8'
+
+services:
+  postgres-db:
+    image: postgres:15-alpine
+    container_name: pro-postgres-db
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    networks:
+      - pro-net
+
+  flask-app:
+    build: ./app
+    container_name: pro-flask-app
+    environment:
+      DB_HOST: ${DB_HOST}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      ALERT_EMAIL_SENDER: ${ALERT_EMAIL_SENDER}
+      ALERT_EMAIL_PASSWORD: ${ALERT_EMAIL_PASSWORD}
+      ALERT_EMAIL_RECEIVER: ${ALERT_EMAIL_RECEIVER}
+    depends_on:
+      - postgres-db
+    networks:
+      - pro-net
+
+  nginx-proxy:
+    build: ./nginx
+    container_name: pro-nginx-proxy
+    ports:
+      - "8090:80"
+    depends_on:
+      - flask-app
+    networks:
+      - pro-net
+
+networks:
+  pro-net:
+    driver: bridge
